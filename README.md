@@ -15,9 +15,9 @@ HORUS is a senior design project that turns plain-language goals into ArduPilot 
   <img src="https://img.shields.io/badge/simulation-Gazebo%20%7C%20GTA%20V-495C6F" alt="Gazebo or GTA V simulation">
 </p>
 
-<img src="horus/commander/web/icon-512.png" width="176" alt="HORUS control app artwork: four blue rotors around a gold eye">
+<img src="docs/screenshots/horus-sitl.jpg" width="480" alt="Overhead Gazebo camera frame with green detection boxes around two simulated people and a bench">
 <br>
-<sub>HORUS control app artwork</sub>
+<sub>Gazebo simulation camera frame. YOLOv8n drew the detection boxes; the people are simulated.</sub>
 
 [Quick start](#quick-start) · [Simulation guide](sim/README.md) · [Design document](<HORUS — Design Document v2.md>)
 
@@ -30,6 +30,27 @@ HORUS is a senior design project that turns plain-language goals into ArduPilot 
 - **[Control app](#the-control-app).** Send a mission from your laptop, watch the live camera and map, and follow the AI pilot's messages and tool calls in the feed.
 - **[Phone view](#the-phone-app).** Open the app over your Tailscale tailnet and review the pictures the AI actually received.
 - **[Terminal and MCP clients](#demo-mcp-manager).** Use the `horus` terminal for missions, or connect an MCP client directly to inspect the drone board's tools.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Gazebo viewport**<br>
+The simulator's view of a selected quadcopter, with Gazebo's object menu open.
+
+<img src="docs/screenshots/gazebo-viewport.jpg" alt="A selected quadcopter in the Gazebo viewport, with its object menu open">
+
+</td>
+<td width="50%" valign="top">
+
+**Forest camera frame**<br>
+An archived simulation frame with a detection on the forest path.
+
+<img src="docs/screenshots/forest-detection.jpg" alt="View above a simulated forest trail with a simulated person outlined in green">
+
+</td>
+</tr>
+</table>
 
 ## Features
 
