@@ -1,4 +1,84 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="84" alt="HORUS eye logo">
+
 # HORUS
+
+**Give an AI pilot a mission and watch it fly in simulation.**
+
+HORUS is a senior design project that turns plain-language goals into ArduPilot flight commands, one move at a time. Try it in Gazebo or GTA V, one world per run.
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.10 or newer">
+  <img src="https://img.shields.io/badge/autopilot-ArduPilot-495C6F" alt="ArduPilot">
+  <img src="https://img.shields.io/badge/tools-MCP-495C6F" alt="Model Context Protocol">
+  <img src="https://img.shields.io/badge/simulation-Gazebo%20%7C%20GTA%20V-495C6F" alt="Gazebo or GTA V simulation">
+</p>
+
+<img src="horus/commander/web/icon-512.png" width="176" alt="HORUS control app artwork: four blue rotors around a gold eye">
+<br>
+<sub>HORUS control app artwork</sub>
+
+[Quick start](#quick-start) · [Simulation guide](sim/README.md) · [Design document](<HORUS — Design Document v2.md>)
+
+</div>
+
+---
+
+## What you get
+
+- **[Control app](#the-control-app).** Send a mission from your laptop, watch the live camera and map, and follow the AI pilot's messages and tool calls in the feed.
+- **[Phone view](#the-phone-app).** Open the app over your Tailscale tailnet and review the pictures the AI actually received.
+- **[Terminal and MCP clients](#demo-mcp-manager).** Use the `horus` terminal for missions, or connect an MCP client directly to inspect the drone board's tools.
+
+## Features
+
+- **One move at a time.** The AI chooses the next move. HORUS executes it using fresh flight telemetry and reports the result.
+- **Numbered camera views.** The AI gets marked-up frames with IDs for objects in view.
+- **Two test worlds.** Fly in Gazebo or in GTA V Enhanced. Flight control runs in ArduPilot's software-in-the-loop (SITL) simulator. Deployment to a real companion computer is planned, not part of this demo.
+- **Authenticated tools and direct overrides.** The drone board requires a bearer token. HOLD, LAND and HOME bypass the AI and lock out its flight tools until a new mission or reset.
+
+## How it works
+
+```mermaid
+flowchart LR
+  you(("You<br/>control app<br/>give the goal"))
+  ai(("AI pilot<br/>language model<br/>picks a move"))
+  you -->|"mission text"| ai
+  ai -.->|"mission updates"| you
+  board(("Drone board<br/>authenticated MCP<br/>runs each move"))
+  ai -->|"flight tool call"| board
+  board -.->|"camera and state"| ai
+  you ==>|"emergency controls"| board
+  ap(("ArduPilot<br/>SITL autopilot<br/>controls flight"))
+  board -->|"flight commands"| ap
+  ap -.->|"flight telemetry"| board
+  world(("Test world<br/>Gazebo or GTA V<br/>simulates motion"))
+  ap -->|"motor outputs"| world
+  world -.->|"camera frames"| board
+```
+
+## Quick start
+
+Run the local indoor Gazebo demo from the repository root. You need Python 3.10 or newer, Docker on x86-64 Linux, and an X11 display (or XWayland) for the Gazebo window. The [default indoor profile](config/horus.yaml) also needs a signed-in `omp` CLI with access to DeepSeek 4.1 Flash. See [Install](#install) for other AI providers.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e '.[commander,model-tools]'
+bash scripts/fetch_models.sh
+HORUS_SIM_IMAGE=horus-sim:local-s1s2-gui ./sim/run.sh build
+./scripts/demo.sh --local
+```
+
+Open the token-bearing control app URL printed in the terminal. Use the mission box to try the simulator. HOLD, LAND and HOME do not wait for the AI. Press Ctrl-C in the demo terminal to stop the managed processes.
+
+**Start in simulation.** HORUS has no flight-limit layer, and the supplied ArduPilot settings have no geofence. Proximity avoidance is not a substitute for validation. Keep the drone board's HTTP listener off the public network.
+
+For a split laptop/Koko setup or GTA V, follow [Connect to the simulation](#connect-to-the-simulation) and the [simulation guide](sim/README.md).
+
+## Overview
 
 HORUS lets an AI pilot fly an ArduPilot drone one base move at a time. You talk to the AI pilot through the control app (a web page on the laptop, or the `horus` terminal); it sees through HORUS's camera vision and commands the drone through the drone board, and HORUS's flight moves turn each command into closed-loop motion over the autopilot link. HORUS has no limit layer of its own, and ArduPilot has no geofence (no boundary, altitude ceiling or floor); ArduPilot holds proximity avoidance, failsafes and RC override. The test world is Gazebo or GTA V, one per run, never both. The core has no offline mission packages, specialist fine-tuning, thermal module, or DroneCAN integration.
 
