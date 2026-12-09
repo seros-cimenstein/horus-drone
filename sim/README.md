@@ -363,10 +363,11 @@ Then run the demo:
 ./scripts/demo.sh --record out.mp4
 ```
 
-The default deployment keeps Gazebo/SITL, the automatic ToF bridge, and
-perception MCP on Koko, while the laptop displays Gazebo. Use `--remote HOST`
-to select another server, or `--local` to explicitly run the entire stack
-locally. The camera stream is enabled automatically. Once the stack is up, the
+By default the whole stack runs on this machine: Gazebo/SITL, the automatic
+ToF bridge, perception MCP and the Gazebo GUI (`--local` says the same thing
+explicitly). `--remote HOST` moves the simulation and perception to a second
+machine; see [Optional: split across two machines](#optional-split-across-two-machines).
+The camera stream is enabled automatically. Once the stack is up, the
 script starts the AI pilot service on the laptop and prints the HORUS control
 app address with the login token in the URL fragment
 (`http://127.0.0.1:8765/#token=…`; a fragment never reaches the server, and the
@@ -385,8 +386,8 @@ both. `--phone` also publishes the control app on your Tailscale tailnet
 (`scripts/phone_serve.sh`, HTTPS certificates enabled for the tailnet) and
 prints the phone address with its own phone token and a QR code; see the root
 README, "The phone app". GUI runtime logs are under `sim/run/gui-client/` while it runs; shutdown
-purges the active GUI-client run directory. Server logs remain on Koko and are
-fetched into `sim/logs/` and `runs/`.
+purges the active GUI-client run directory. In a split run, server logs remain
+on the server and are fetched into `sim/logs/` and `runs/`.
 
 `--record` uses ffmpeg `x11grab`. When `xwininfo` is available it captures the
 Gazebo window region; otherwise it captures the full XWayland display `:0`.
@@ -403,33 +404,35 @@ The same throughput figures appear under `perception.processing` in
 
 ### Local runs
 
-`sim/run.sh` auto-detects an NVIDIA GPU (`--gpus all`); on this workstation
+`sim/run.sh` auto-detects an NVIDIA GPU (`--gpus all`); on the maintainers' laptop
 expect a real-time factor around 0.2-0.35. At RTF 0.2 the pose stream can arrive
 older than the executor's telemetry age guard (`executor.telemetry_max_age_s`,
 1.5 s wall), which then holds (`vehicle pose is stale (1.52s); entering hold`),
 and command TTLs run out sooner in simulation time; raise both for slow hosts
-rather than relaxing the guard elsewhere. `scripts/koko/remote_up.sh` only
+rather than relaxing the guard elsewhere. In a split run, `remote_up.sh` only
 checks for an existing grounder venv and continues without text grounding when
 it is absent.
 
-### Split laptop/Koko deployment
+### Optional: split across two machines
 
-`./scripts/demo.sh` defaults to this split; `--remote koko` selects it explicitly.
-It runs the headless Gazebo/SITL world, ToF
-bridge, and perception MCP on Koko, while the laptop runs the `horus-gui`
+Optional, for a slow local machine: `./scripts/demo.sh --remote HOST` (or
+`HORUS_REMOTE=HOST`) runs the headless Gazebo/SITL world, ToF bridge, and
+perception MCP on HOST over SSH, while your machine runs the `horus-gui`
 container with the Gazebo GUI and the AI pilot service (or the `horus`
-terminal) on the host. The local
-`./sim/run.sh gui-client` mode does not start a server, SITL, or ToF bridge;
-its run data is isolated under `sim/run/gui-client/`. The Koko server keeps its
+terminal) on the host. It needs the helper scripts under `scripts/koko/`,
+which are not in the public repository; without them `--remote` stops with an
+error. Koko is the maintainers' server; the measurements below come from it.
+The local `./sim/run.sh gui-client` mode does not start a server, SITL, or ToF bridge;
+its run data is isolated under `sim/run/gui-client/`. The server keeps its
 normal `horus-sim` name and run/log data. `remote_up.sh` syncs source while
 preserving `runs/`, `sim/logs/`, `sim/run/`, and root `models/`; it transfers a
 same-architecture local image with `docker save | ssh docker load` when
-available, otherwise it builds natively on Koko. Missing model-cache files are
-fetched on Koko.
+available, otherwise it builds natively on the server. Missing model-cache files are
+fetched on the server.
 
-`./scripts/demo.sh --remote --procedural --kind forest` (or `urban`, plus
-`--seed N`/`--stratum baseline|chaotic`) generates the world on the laptop,
-ships it with the same rsync, starts that SDF on Koko with the outdoor SITL
+`./scripts/demo.sh --remote HOST --procedural --kind forest` (or `urban`, plus
+`--seed N`/`--stratum baseline|chaotic`) generates the world on your machine,
+ships it with the same rsync, starts that SDF on the server with the outdoor SITL
 parameters and `config/horus_<kind>.yaml`, and binds the GUI panels to the
 generated world's topics. `remote_up.sh` takes an optional world argument (or
 `HORUS_REMOTE_WORLD`) and defaults to `horus_indoor.sdf`.
@@ -467,19 +470,19 @@ scripts/koko/remote_down.sh
 scripts/koko/remote_fetch_logs.sh
 ```
 
-`remote_down.sh` stops only the managed Koko server and laptop `horus-gui`
+`remote_down.sh` stops only the managed server stack and the local `horus-gui`
 container, closes the SSH tunnel, and preserves remote run data. Log retrieval
-copies only the files in Koko's `sim/logs/` and `runs/` modified since the last
-`remote_up.sh` started its session (Koko's clock, kept in
+copies only the files in the server's `sim/logs/` and `runs/` modified since the last
+`remote_up.sh` started its session (the server's clock, kept in
 `$HORUS_REMOTE_STATE_DIR/session-start` after `remote_down.sh`); without that
-marker it copies nothing. Existing laptop files with the same names are
+marker it copies nothing. Existing local files with the same names are
 retained as `.before-koko` backups.
 
-The deployment uses SSH configuration plus `getent` to find Koko's address,
-`ip -4 route get` on the laptop to select its interface, and the same route
-lookup on Koko to select the Gazebo server address. Overrides are
+The deployment uses SSH configuration plus `getent` to find the server's address,
+`ip -4 route get` on your machine to select its interface, and the same route
+lookup on the server to select the Gazebo server address. Overrides are
 `HORUS_REMOTE_IP`, `HORUS_LOCAL_IP`, `HORUS_REMOTE_GZ_IP`, and
-`HORUS_LOCAL_GZ_IP`. `HORUS_REMOTE` selects the SSH alias, `HORUS_REMOTE_DIR`
+`HORUS_LOCAL_GZ_IP`. `HORUS_REMOTE` selects the SSH host (no default), `HORUS_REMOTE_DIR`
 selects the checkout (default `horus`), `HORUS_REMOTE_SIM_IMAGE` selects the
 server image (default `horus-sim:local-s1s2`), and `HORUS_REMOTE_SIM_GPU`
 defaults to `amd`. `HORUS_GZ_PARTITION` defaults to `horus` for the split
@@ -487,9 +490,9 @@ deployment; optional `HORUS_GZ_RELAY_REMOTE` and `HORUS_GZ_RELAY_LOCAL` set
 the relay peer addresses if multicast discovery is unavailable.
 
 Gazebo discovery requires UDP 10317/10318 and bidirectional dynamic ZeroMQ
-TCP traffic between laptop and Koko. Permit peer-to-peer traffic on the two
-Ethernet interfaces, or configure the relay. Koko's camera RTP UDP 5600 stays
-loopback-local. MCP listens only on Koko's loopback and the laptop reaches it
+TCP traffic between the two machines. Permit peer-to-peer traffic on the two
+Ethernet interfaces, or configure the relay. The server's camera RTP UDP 5600 stays
+loopback-local. MCP listens only on the server's loopback and your machine reaches it
 through an SSH tunnel bound to `127.0.0.1:${HORUS_MCP_LOCAL_PORT}` (default
 `8000`, remote port `8000`); choose another unprivileged local port if needed.
 Do not expose MCP on the LAN.

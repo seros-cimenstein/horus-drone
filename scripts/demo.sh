@@ -8,8 +8,8 @@ source "${SIM_DIR}/scripts/procedural_world.sh"
 CONTAINER="${HORUS_SIM_CONTAINER_NAME:-horus-sim}"
 MCP_URL="${HORUS_MCP_URL:-http://127.0.0.1:8000/mcp}"
 COMMANDER_URL="${HORUS_COMMANDER_URL:-http://127.0.0.1:8765}"
-remote_mode=1
-remote_host="${HORUS_REMOTE:-koko}"
+remote_mode=0
+remote_host="${HORUS_REMOTE:-}"
 sim_cleanup_needed=0
 remote_cleanup_needed=0
 record_path=""
@@ -23,7 +23,8 @@ procedural_stratum=""
 
 usage() {
   printf 'Usage: %s [--remote [host] | --local] [--terminal | --phone] [--procedural [--seed N] [--kind forest|urban] [--stratum baseline|chaotic]] [--record out.mp4]\n' "${0##*/}"
-  printf '%s\n' 'Default: visible laptop GUI with simulation and perception on Koko.'
+  printf '%s\n' 'Default: the whole stack (simulation, perception, Gazebo GUI) on this machine.'
+  printf '%s\n' '--remote HOST runs simulation and perception on HOST over SSH (HOST defaults to HORUS_REMOTE); it needs the scripts/koko/ helpers, which are not in the public repository.'
   printf '%s\n' 'Missions go through the HORUS control app, a page served by horus-commander-serve at HORUS_COMMANDER_URL (default http://127.0.0.1:8765; set e.g. HORUS_COMMANDER_URL=http://127.0.0.1:8766 when that port is taken).'
   printf '%s\n' '--terminal opens the horus terminal instead of the control app; never both, each has its own AI pilot.'
   printf '%s\n' '--phone also publishes the control app on your tailnet (scripts/phone_serve.sh) with its own phone token and prints the phone address; needs HTTPS certificates enabled for the tailnet.'
@@ -145,6 +146,14 @@ fi
 
 cd -- "${PROJECT_DIR}"
 if (( remote_mode == 1 )); then
+  if [[ -z "${remote_host}" ]]; then
+    printf '%s\n' '--remote needs a host: --remote HOST, or set HORUS_REMOTE.' >&2
+    exit 2
+  fi
+  if [[ ! -f "${PROJECT_DIR}/scripts/koko/common.sh" ]]; then
+    printf '%s\n' '--remote needs scripts/koko/common.sh, which is not in this checkout; run without --remote for a local demo.' >&2
+    exit 2
+  fi
   HORUS_REMOTE="${remote_host}"
   export HORUS_REMOTE
   source "${PROJECT_DIR}/scripts/koko/common.sh"

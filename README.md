@@ -90,14 +90,14 @@ python -m pip install --upgrade pip
 python -m pip install -e '.[commander,model-tools]'
 bash scripts/fetch_models.sh
 HORUS_SIM_IMAGE=horus-sim:local-s1s2-gui ./sim/run.sh build
-./scripts/demo.sh --local
+./scripts/demo.sh
 ```
 
 Open the token-bearing control app URL printed in the terminal. Use the mission box to try the simulator. HOLD, LAND and HOME do not wait for the AI. Press Ctrl-C in the demo terminal to stop the managed processes.
 
 **Start in simulation.** HORUS has no flight-limit layer, and the supplied ArduPilot settings have no geofence. Proximity avoidance is not a substitute for validation. Keep the drone board's HTTP listener off the public network.
 
-For a split laptop/Koko setup or GTA V, follow [Connect to the simulation](#connect-to-the-simulation) and the [simulation guide](sim/README.md).
+This runs everything on your own machine; no second computer is needed. For GTA V or for moving the simulation to a second machine, follow [Connect to the simulation](#connect-to-the-simulation) and the [simulation guide](sim/README.md).
 
 ## Overview
 
@@ -138,7 +138,7 @@ Planned, not built yet (see [Built and planned](<HORUS — Design Document v2.md
 
 **Safety-critical control decision:** ArduCopter's simple proximity avoidance is intended for Guided **velocity** targets, not Guided position targets. All executor translations, including `goto`, therefore use a local pose-feedback controller and velocity-only `SET_POSITION_TARGET_LOCAL_NED` messages at 10–20 Hz. No world sets a geofence; proximity avoidance (`config/ardupilot/common.parm`) holds the vehicle off obstacles. `hold` remains in Guided and continually commands zero velocity; if the AI goes quiet, the drone holds still, then flies home: once no MCP call (including the commander's event long-poll) has reached HORUS for `executor.link_loss_rth_delay_s`, it treats the supervisory link as lost and escalates to RTH/RTL. It never relies on LOITER/ALT_HOLD without an RC pilot.
 
-MCP and cloud links are supervisory only. The HTTP listener binds to loopback by default; do not expose it publicly. The drone board serves plain HTTP: between machines, the split Koko deployment reaches it through an SSH tunnel (`scripts/koko/remote_up.sh`), which encrypts the link; encryption for a radio link to a real drone is planned. Use a strong `HORUS_MCP_TOKEN` and an RC override. Proximity avoidance parameters do not replace validation in SITL or a controlled test area.
+MCP and cloud links are supervisory only. The HTTP listener binds to loopback by default; do not expose it publicly. The drone board serves plain HTTP: between machines, the optional split deployment reaches it through an SSH tunnel, which encrypts the link; encryption for a radio link to a real drone is planned. Use a strong `HORUS_MCP_TOKEN` and an RC override. Proximity avoidance parameters do not replace validation in SITL or a controlled test area.
 
 ## Install
 
@@ -245,9 +245,9 @@ For the end-to-end visual demo, build the GUI image described in
 ./scripts/demo.sh
 ```
 
-By default, the script starts Gazebo/SITL, the automatic ToF bridge, and
-perception MCP on Koko, with a visible Gazebo GUI on the laptop. Once the stack
-is up, it starts the AI pilot service `horus-commander-serve` on the laptop and
+By default, the script runs everything on this machine: Gazebo/SITL, the
+automatic ToF bridge, perception MCP and a visible Gazebo GUI. Once the stack
+is up, it starts the AI pilot service `horus-commander-serve` on the same machine and
 prints the HORUS control app address, `http://127.0.0.1:8765/#token=<token>`:
 open it in a browser on the laptop and type missions there; HOLD, LAND and HOME
 on the page skip the AI. Ctrl-C (or closing the Gazebo window) stops the managed
@@ -329,32 +329,40 @@ The phone view (`?view=phone`, and whenever it runs from the home screen) keeps 
 
 A service worker keeps only the app shell for offline start and never caches API answers; the map tiles are kept by the page itself (IndexedDB, see Map above), and the AI's pictures by the browser's own cache.
 
-### Split laptop/Koko deployment
+### Optional: split across two machines
 
-This is the default demo deployment. To select Koko explicitly while keeping
-the Gazebo GUI visible on the laptop, use:
+On a slow machine you can run the heavy part (headless Gazebo/SITL, ToF
+bridge, perception MCP) on a second, faster computer over SSH, while your own
+machine shows the Gazebo GUI and runs the AI pilot service. This is optional;
+the default `./scripts/demo.sh` needs only one machine. The maintainers' own
+server is called Koko, so you will see that name in `sim/logs/` and older notes.
+
+The split needs the remote helper scripts under `scripts/koko/`
+(`common.sh`, `remote_up.sh`, `remote_down.sh`, `remote_fetch_logs.sh`), which
+are not in the public repository. Without them `--remote` stops with an error;
+use the local default instead. With them, start the split with:
 
 ```bash
-./scripts/demo.sh --remote koko
+./scripts/demo.sh --remote <ssh-host>     # or set HORUS_REMOTE=<ssh-host>
 ```
 
 This uses remote `horus-sim` and local `horus-gui` containers; it does not
-stop or reuse the laptop's full-simulation container. `Ctrl-C` stops the
-managed Koko stack and SSH tunnel, stops the local GUI client, and fetches
-the files in Koko's `sim/logs` and `runs` written since this session's
-`remote_up.sh` (colliding laptop files are retained with a
+stop or reuse your machine's full-simulation container. `Ctrl-C` stops the
+managed remote stack and SSH tunnel, stops the local GUI client, and fetches
+the files in the server's `sim/logs` and `runs` written since this session's
+`remote_up.sh` (colliding local files are retained with a
 `.before-koko` suffix). To manage the server separately, run
 `scripts/koko/remote_up.sh`, `scripts/koko/remote_down.sh`, and
-`scripts/koko/remote_fetch_logs.sh`. `remote_down.sh` preserves Koko's
+`scripts/koko/remote_fetch_logs.sh`. `remote_down.sh` preserves the server's
 `sim/run`, logs, runs, and root `models/` cache.
 
-The SSH alias must be reachable without an interactive password prompt; Koko's
-Docker daemon must work for that user without `sudo`, and the user needs access
-to the AMD render node. IP selection uses the SSH host configuration and
-`getent`, then `ip -4 route get` on each host. Override the route-selected
-addresses when needed:
+The SSH host must be reachable without an interactive password prompt; the
+server's Docker daemon must work for that user without `sudo`, and the user
+needs access to the GPU render node. IP selection uses the SSH host
+configuration and `getent`, then `ip -4 route get` on each host. Override the
+route-selected addresses when needed:
 
-- `HORUS_REMOTE` (default `koko`), `HORUS_REMOTE_DIR` (default `horus`),
+- `HORUS_REMOTE` (the SSH host; no default), `HORUS_REMOTE_DIR` (default `horus`),
   `HORUS_REMOTE_IP`, and `HORUS_LOCAL_IP`.
 - `HORUS_REMOTE_SIM_IMAGE` (default `horus-sim:local-s1s2`) and
   `HORUS_REMOTE_SIM_GPU` (default `amd`; uses Mesa `radeonsi` and `/dev/dri`).
@@ -362,11 +370,11 @@ addresses when needed:
   RAM; `HORUS_REMOTE_SIM_MEMORY_SWAP_LIMIT` (default `9g`) caps **RAM plus
   swap**, allowing at most 1 GiB swap with the defaults. These limits apply
   to Gazebo, SITL, perception, and the optional grounder together, not the
-  laptop GUI. They do not constrain unrelated Koko host processes.
+  local GUI. They do not constrain unrelated processes on the server.
 - `HORUS_REMOTE_GZ_IP` and `HORUS_LOCAL_GZ_IP` select Gazebo's advertised
   interfaces; `HORUS_GZ_PARTITION` (default `horus`) must match on both hosts.
-- If multicast discovery is blocked, set `HORUS_GZ_RELAY_REMOTE` to the
-  laptop's Gazebo IP and `HORUS_GZ_RELAY_LOCAL` to Koko's Gazebo IP.
+- If multicast discovery is blocked, set `HORUS_GZ_RELAY_REMOTE` to your
+  machine's Gazebo IP and `HORUS_GZ_RELAY_LOCAL` to the server's Gazebo IP.
 - `HORUS_MCP_LOCAL_PORT` (default `8000`) selects the local loopback side of
   the SSH tunnel; choose another unprivileged port if local port 8000 is busy.
 
@@ -376,10 +384,10 @@ in both directions on the interface pair, e.g. `sudo ufw allow from 10.0.0.0/24`
 on each host (or configure the relay). Hosts running Cloudflare WARP drop that
 multicast in WARP's own nftables output chain even on the Ethernet link; exclude
 it with `warp-cli tunnel ip add-range 239.255.0.0/16` on each host. On a laptop
-used as the compute host, select the `performance` power profile: in
-power-saver, Koko's real-time factor was 0.40 instead of 0.65.
-[`sim/logs/koko_bringup.md`](sim/logs/koko_bringup.md) records the measured setup. The camera's RTP UDP 5600
-stream remains loopback-local on Koko. MCP is also loopback-only there and is
+used as the server, select the `performance` power profile: in power-saver,
+the maintainers' server ran at a real-time factor of 0.40 instead of 0.65.
+[`sim/logs/koko_bringup.md`](sim/logs/koko_bringup.md) records that measured setup. The camera's RTP UDP 5600
+stream remains loopback-local on the server. MCP is also loopback-only there and is
 reachable solely through an SSH tunnel bound to `127.0.0.1` on
 `HORUS_MCP_LOCAL_PORT` (default `8000`, remote port `8000`); do not open MCP to
 the LAN.
