@@ -273,9 +273,8 @@ Checked on Koko on 2026-10-20:
   the emulated ToF beams.
 
 HORUS itself runs in the same container, against SITL on 5760 and GTA frames on 5610. A GTA run
-is smoked like this, with Gazebo stopped (`run.sh` refuses otherwise). Run it on Koko in `~/horus`,
-except the two `gta_game.sh` lines, which run from the laptop checkout because they reach Koko over
-SSH:
+is smoked like this, with Gazebo stopped (`run.sh` refuses otherwise), all on the machine that runs
+GTA (with `HORUS_REMOTE` set, the two `gta_game.sh` lines can run from another machine instead):
 
 ```bash
 HORUS_SIM_IMAGE=horus-sim:local-s1s2 ./sim/run.sh start --gta
@@ -320,6 +319,32 @@ usual rsync, which excludes `/models`) and a `runs/` directory. Without a ground
 detector-only and `get_state` reports the grounder `unavailable`. With no MCP call for
 `link_loss_rth_delay_s` (30 s) the hovering vehicle returns home. Results from the checked run are
 in `gta/horus_mod/README.md` "Checked in game".
+
+### GTA V on your own machine
+
+Everything runs on one Linux machine by default: the `scripts/koko/gta_*.sh` scripts act on the
+machine they run on unless `HORUS_REMOTE` names an SSH host (the folder keeps the name of the
+maintainers' server, Koko). You need GTA V Enhanced from Steam (Proton), Docker, `rsync`,
+`unzip`, `xdotool`, `xdpyinfo`, system Python 3 with Pillow, and about 9.5 GiB of free memory
+(`GTA_MIN_AVAILABLE_MIB`). Once:
+
+1. Start GTA once from Steam so it creates its settings, then quit it.
+2. Build the mods: `gta/build.sh` (HORUS Script Hook and `horus_capture.asi`) and
+   `gta/horus_mod/build.sh` (`HorusGta.dll`); both build in Docker.
+3. Put the three third-party archives in `~/horus-gta/staging/`:
+   `ScriptHookV_3889.0_1158.13.zip` (Alexander Blade's Script Hook V, from his site; only its ASI
+   loader, `args.txt` and Native Trainer are used),
+   [`ScriptHookVDotNetEnhanced-v1.1.0.6.zip`](https://github.com/Chiheb-Bacha/ScriptHookVDotNetEnhanced/releases/download/v1.1.0.6/ScriptHookVDotNetEnhanced-v1.1.0.6.zip)
+   and `LosSantosFpv-1.0.1.zip` (the v1.0.1 release of <https://github.com/zeitiv/LosSantosFPV>).
+4. `scripts/koko/gta_mods.sh install`. It first checks the game's Proton prefix for .NET 4.8 and a
+   user profile entry and prints the commands that add them when missing
+   (`gta/hook/README.md` "Proton prefix setup"); run them with the game closed, then install again.
+5. Sign in to Steam as the account that owns GTA and leave the desktop unlocked.
+
+Then each run: `./sim/run.sh start --gta`, `scripts/koko/gta_game.sh start` (it starts Steam on
+the display when none runs and enters story mode), fly, and `scripts/koko/gta_game.sh stop`.
+`gta_game.sh status` shows the processes, free memory and the hook's log. To run GTA on another
+machine, set `HORUS_REMOTE=<ssh-host>` for these scripts.
 
 ## Visual demo
 
@@ -419,9 +444,8 @@ Optional, for a slow local machine: `./scripts/demo.sh --remote HOST` (or
 `HORUS_REMOTE=HOST`) runs the headless Gazebo/SITL world, ToF bridge, and
 perception MCP on HOST over SSH, while your machine runs the `horus-gui`
 container with the Gazebo GUI and the AI pilot service (or the `horus`
-terminal) on the host. It needs the helper scripts under `scripts/koko/`,
-which are not in the public repository; without them `--remote` stops with an
-error. Koko is the maintainers' server; the measurements below come from it.
+terminal) on the host. It uses the helper scripts under `scripts/koko/`. Koko is
+the maintainers' server; the measurements below come from it.
 The local `./sim/run.sh gui-client` mode does not start a server, SITL, or ToF bridge;
 its run data is isolated under `sim/run/gui-client/`. The server keeps its
 normal `horus-sim` name and run/log data. `remote_up.sh` syncs source while

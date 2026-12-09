@@ -337,10 +337,9 @@ machine shows the Gazebo GUI and runs the AI pilot service. This is optional;
 the default `./scripts/demo.sh` needs only one machine. The maintainers' own
 server is called Koko, so you will see that name in `sim/logs/` and older notes.
 
-The split needs the remote helper scripts under `scripts/koko/`
-(`common.sh`, `remote_up.sh`, `remote_down.sh`, `remote_fetch_logs.sh`), which
-are not in the public repository. Without them `--remote` stops with an error;
-use the local default instead. With them, start the split with:
+The split uses the helper scripts under `scripts/koko/` (`remote_up.sh`,
+`remote_down.sh`, `remote_fetch_logs.sh`; the folder keeps the server's name).
+Start it with:
 
 ```bash
 ./scripts/demo.sh --remote <ssh-host>     # or set HORUS_REMOTE=<ssh-host>

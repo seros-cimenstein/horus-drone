@@ -6,6 +6,8 @@
   On Koko use `scripts/koko/remote_up.sh` / `remote_down.sh` / `remote_fetch_logs.sh`. The fetch
   copies only the files in Koko's `sim/logs/` and `runs/` written since the last `remote_up.sh`.
 - To see whether Koko is reachable: `ssh -o BatchMode=yes -o ConnectTimeout=10 koko true`.
+- `scripts/koko/*` act on this machine unless `HORUS_REMOTE` is set: export `HORUS_REMOTE=koko` (or
+  pass `--remote koko` to `demo.sh`) to drive Koko from the laptop.
 - `rsync` to Koko excludes `/models`: copy `models/grounder-venv` and `models/hf` separately when needed.
 - The whole-map GTA tiles (`scripts/maps/build_gta_tiles.py`, built on the laptop) are copied to
   Koko's `~/horus-loop/data/maps/gta/tiles` (rsync leaves out `/data`, so they survive syncs);

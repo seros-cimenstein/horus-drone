@@ -424,7 +424,7 @@ The crossmap is YimMenuV2's `src/game/gta/invoker/crossmap.txt`
 ([YimMenu/YimMenuV2](https://github.com/YimMenu/YimMenuV2), GPL-2.0, by the YimMenu authors). Decision:
 it stays a runtime download and is never
 committed to this repository or embedded in the hook. `gta_mods.sh install` fetches it once into
-Koko's `~/horus-gta/staging/` from a URL pinned to commit
+`~/horus-gta/staging/` from a URL pinned to commit
 `c3604ca8195873c6b89008be5fefad517e554b18`. Every install checks the staged copy against the pinned
 sha256 `66a5ca1e1ed092b5528073bd41705e4737f43535dfecb87236c1f85aa8d4968f` before deploying it, and stops if it
 differs. The hook only reads the file at runtime (`ScriptHookV.crossmap.txt` next to the DLL); the
@@ -437,7 +437,7 @@ gta/build.sh                       # MinGW cross-build in Docker -> gta/build/Sc
 WINEDEBUG=-all wine gta/build/horus_hook_tests.exe gta/build/ScriptHookV.dll gta/hook/src/exports.def  # unit tests
 scripts/koko/gta_mods.sh install   # hook + crossmap + ASI loader + SHVDN + mods into the game folder
 scripts/koko/gta_mods.sh install --api-probe  # the same plus horus_api_probe.asi (in-game API checks)
-scripts/koko/gta_game.sh start     # launch GTA on Koko and enter story mode
+scripts/koko/gta_game.sh start     # launch GTA (here, or on HORUS_REMOTE) and enter story mode
 scripts/koko/gta_game.sh status    # processes, available memory, ScriptHookV.log tail
 scripts/koko/gta_game.sh stop      # close GTA, the Rockstar launcher and Social Club helpers
 ```
