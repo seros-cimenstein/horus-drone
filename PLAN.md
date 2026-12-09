@@ -33,7 +33,7 @@ same block.
   cannot undo them: its flight tools stay refused until the operator's next mission.
 - If the AI goes quiet, the drone holds, then returns home (`executor.link_loss_rth_delay_s`).
 - One test world per run: Gazebo or GTA V, never both.
-- Live runs and test suites run on Koko (see `CLAUDE.md`).
+- Live runs and test suites run on the laptop or on Koko (faster, optional; see `CLAUDE.md`).
 
 ## Phases
 

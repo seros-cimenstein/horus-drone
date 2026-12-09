@@ -1,10 +1,11 @@
 # HORUS project memory
 
-- Run resource-intensive work on Koko, not this laptop: live Gazebo/SITL episodes, full worldgen
-  seed sweeps, grounder/model evaluation sweeps. Koko runs at RTF ~0.87 against ~0.2-0.35 here.
-  Use `scripts/koko/remote_up.sh` / `remote_down.sh` / `remote_fetch_logs.sh`. The fetch copies only
-  the files in Koko's `sim/logs/` and `runs/` written since the last `remote_up.sh`.
-- Before claiming Koko is unreachable, check it: `ssh -o BatchMode=yes -o ConnectTimeout=10 koko true`.
+- Heavy work (live Gazebo/SITL episodes, full worldgen seed sweeps, grounder/model evaluation
+  sweeps) can run on this laptop or on Koko; Koko is not required. Koko is faster (RTF ~0.87
+  against ~0.2-0.35 here), so use it when it is reachable and the run is long.
+  On Koko use `scripts/koko/remote_up.sh` / `remote_down.sh` / `remote_fetch_logs.sh`. The fetch
+  copies only the files in Koko's `sim/logs/` and `runs/` written since the last `remote_up.sh`.
+- To see whether Koko is reachable: `ssh -o BatchMode=yes -o ConnectTimeout=10 koko true`.
 - `rsync` to Koko excludes `/models`: copy `models/grounder-venv` and `models/hf` separately when needed.
 - The whole-map GTA tiles (`scripts/maps/build_gta_tiles.py`, built on the laptop) are copied to
   Koko's `~/horus-loop/data/maps/gta/tiles` (rsync leaves out `/data`, so they survive syncs);
